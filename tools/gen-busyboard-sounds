@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Synthesize the Busy board's sounds (SPEC §2) into shell/src/main/res/raw/.
+
+    tools/gen-busyboard-sounds
+
+Made from scratch (sines, noise, simple filters), so there's no licensing question. Peaks
+stay at half scale; the app plays them at modest volume on top (SPEC constraint 7).
+"""
+import math
+import random
+import struct
+import wave
+from pathlib import Path
+
+RATE = 22050
+PEAK = 0.5
+OUT = Path(__file__).resolve().parent.parent / "shell/src/main/res/raw"
+
+
+def write(name, samples):
+    top = max(abs(s) for s in samples) or 1.0
+    frames = b"".join(struct.pack("<h", int(s / top * PEAK * 32767)) for s in samples)
+    with wave.open(str(OUT / f"busy_{name}.wav"), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(frames)
+
+
+def n(seconds):
+    return int(RATE * seconds)
+
+
+def click():
+    # A chunky switch snap: a low thump plus a bright tick, ~40 ms.
+    rng = random.Random(1)
+    out = []
+    for i in range(n(0.045)):
+        t = i / RATE
+        out.append(math.exp(-t / 0.006) * (0.6 * math.sin(2 * math.pi * 180 * t)
+                                           + 0.4 * rng.uniform(-1, 1) * math.exp(-t / 0.002)))
+    return out
+
+
+def tick():
+    # A small ratchet tick, ~12 ms.
+    rng = random.Random(3)
+    return [math.exp(-(i / RATE) / 0.0015) * (0.5 * rng.uniform(-1, 1)
+            + 0.5 * math.sin(2 * math.pi * 3200 * i / RATE)) for i in range(n(0.012))]
+
+
+def note(freq):
+    # A xylophone bar: fundamental plus a bright 4th partial, quick decay, ~600 ms.
+    out = []
+    for i in range(n(0.6)):
+        t = i / RATE
+        out.append(math.exp(-t * 7) * math.sin(2 * math.pi * freq * t)
+                   + 0.3 * math.exp(-t * 25) * math.sin(2 * math.pi * freq * 3.93 * t))
+    return out
+
+
+def creak():
+    # A door hinge: a buzzy, wavering low tone, ~350 ms.
+    out, ph = [], 0.0
+    for i in range(n(0.35)):
+        t = i / RATE
+        f = 190 + 90 * math.sin(2 * math.pi * 3 * t) + 40 * t
+        ph += 2 * math.pi * f / RATE
+        buzz = sum(math.sin(k * ph) / k for k in range(1, 7))
+        env = math.sin(math.pi * t / 0.35)
+        out.append(env * buzz * (0.7 + 0.3 * math.sin(2 * math.pi * 31 * t)))
+    return out
+
+
+def pop():
+    # A cheerful pop: a fast upward blip, ~90 ms.
+    out, ph = [], 0.0
+    for i in range(n(0.09)):
+        t = i / RATE
+        ph += 2 * math.pi * (400 + 5000 * t) / RATE
+        out.append(math.exp(-t * 30) * math.sin(ph))
+    return out
+
+
+def clunk():
+    # A heavy latch: a low thud with a woody knock, ~160 ms.
+    rng = random.Random(4)
+    out, lp = [], 0.0
+    for i in range(n(0.16)):
+        t = i / RATE
+        lp += 0.25 * (rng.uniform(-1, 1) - lp)
+        out.append(math.exp(-t * 28) * (math.sin(2 * math.pi * 95 * t) + 0.6 * lp))
+    return out
+
+
+def clack():
+    # Wooden beads knocking: a short resonant knock around 1.1 kHz, ~50 ms.
+    rng = random.Random(5)
+    out = []
+    for i in range(n(0.05)):
+        t = i / RATE
+        out.append(math.exp(-t / 0.008) * (0.8 * math.sin(2 * math.pi * 1100 * t)
+                                           + 0.3 * math.sin(2 * math.pi * 1870 * t)
+                                           + 0.2 * rng.uniform(-1, 1) * math.exp(-t / 0.002)))
+    return out
+
+
+def knock():
+    # A knuckle on the board's wood: a soft, low knock, ~70 ms.
+    return [math.exp(-(i / RATE) / 0.015) * (math.sin(2 * math.pi * 210 * i / RATE)
+            + 0.4 * math.sin(2 * math.pi * 530 * i / RATE)) for i in range(n(0.07))]
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    write("click", click())
+    write("tick", tick())
+    # C major pentatonic: C5 D5 E5 G5 A5.
+    for name, f in [("c", 523.25), ("d", 587.33), ("e", 659.25), ("g", 783.99), ("a", 880.0)]:
+        write(f"note_{name}", note(f))
+    write("creak", creak())
+    write("pop", pop())
+    write("clunk", clunk())
+    write("clack", clack())
+    write("knock", knock())
+    print(f"wrote busy_*.wav -> {OUT}")
+
+
+if __name__ == "__main__":
+    main()

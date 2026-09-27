@@ -1,0 +1,40 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Kotlin
+.kotlin/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+local.properties
+
+# Build outputs
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Logs / crash reports
+*.log
+hs_err_pid*
+
+# Keystores (don't commit signing material)
+*.jks
+*.keystore
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Python caches from the tools/ scripts
+__pycache__/
+
+# Side-loaded personal/copyrighted media (SPEC constraint 9) — synced to the phone by
+# tools/sync-* scripts, never committed. Only the layout doc is tracked.
+/content/*
+!/content/README.md

@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Synthesize the Keyboard mini-app's sounds (SPEC §1) into shell/src/main/res/raw/.
+
+    tools/gen-keyboard-sounds
+
+Made from scratch (sine + noise) so there's no licensing question. Peaks stay at half
+scale — the app plays them at modest volume on top of that (gentle, SPEC constraint 7).
+Rerun after tweaking; the WAVs are committed.
+"""
+import math
+import random
+import struct
+import wave
+from pathlib import Path
+
+RATE = 22050
+PEAK = 0.5
+OUT = Path(__file__).resolve().parent.parent / "shell/src/main/res/raw"
+
+
+def write(name, samples):
+    top = max(abs(s) for s in samples) or 1.0
+    frames = b"".join(struct.pack("<h", int(s / top * PEAK * 32767)) for s in samples)
+    with wave.open(str(OUT / f"{name}.wav"), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(frames)
+
+
+def click():
+    # A soft keyboard tick: a short 1.8 kHz blip over a little noise, decaying in ~15 ms.
+    rng = random.Random(1)
+    n = int(RATE * 0.030)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        env = math.exp(-t / 0.004)
+        out.append(env * (0.7 * math.sin(2 * math.pi * 1800 * t) + 0.3 * rng.uniform(-1, 1)))
+    return out
+
+
+def poof():
+    # A breathy puff: low-passed noise that swells and fades over ~180 ms.
+    rng = random.Random(2)
+    n = int(RATE * 0.180)
+    out, lp = [], 0.0
+    for i in range(n):
+        x = i / n
+        env = math.sin(math.pi * min(1.0, x * 3)) if x < 1 / 3 else (1 - x) ** 2 * 2.25
+        lp += 0.12 * (rng.uniform(-1, 1) - lp)
+        out.append(env * lp)
+    return out
+
+
+def bloop():
+    # A bubbly bloop: a sine gliding 320 -> 760 Hz with a quick fade (~140 ms).
+    n = int(RATE * 0.140)
+    out, phase = [], 0.0
+    for i in range(n):
+        x = i / n
+        freq = 320 + 440 * x ** 0.6
+        phase += 2 * math.pi * freq / RATE
+        env = min(1.0, x * 20) * (1 - x) ** 1.5
+        out.append(env * math.sin(phase))
+    return out
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    write("keyboard_click", click())
+    write("keyboard_poof", poof())
+    write("keyboard_bloop", bloop())
+    print(f"wrote keyboard_click/poof/bloop.wav -> {OUT}")
+
+
+if __name__ == "__main__":
+    main()

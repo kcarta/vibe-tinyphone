@@ -1,0 +1,17 @@
+# Normalize line endings so scripts survive a Windows checkout (autocrlf would
+# otherwise CRLF-corrupt the shell scripts and break their shebangs).
+* text=auto
+
+# Unix-executed scripts must stay LF everywhere.
+gradlew                 text eol=lf
+*.sh                    text eol=lf
+
+# Windows-executed scripts stay CRLF.
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Binaries.
+*.jar binary
+*.wav binary
+*.png binary
+*.webp binary
