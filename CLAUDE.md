@@ -51,8 +51,8 @@ Run from this directory (the project root):
 ```
 
 The build JVM is pinned to Java 21 by `gradle/gradle-daemon-jvm.properties`. `./gradlew`
-still needs *a* JDK on PATH to launch — set `JAVA_HOME` once (see README). Gradle 8.13 /
-AGP 8.13.2. Lint warnings are OK; errors fail the build. For a lint error that's a
+still needs *a* JDK on PATH to launch — set `JAVA_HOME` once (see README). Gradle 9.4.1 /
+AGP 9.2.1. Lint warnings are OK; errors fail the build. For a lint error that's a
 Play-Store-policy check irrelevant to a sideloaded personal app, suppress it narrowly with
 `tools:ignore` plus a comment (see `owner/src/main/AndroidManifest.xml`).
 
@@ -99,6 +99,6 @@ Design doc for **open** work only: the global design constraints, the items stil
 unbuilt, and a one-line ledger of what shipped (which keeps `SPEC §n` citations in code
 comments resolvable). Nothing in it describes shipped behavior.
 
-Kris wants a section written and **accepted before it is implemented** — an observation or
+A section must be written and **accepted before it is implemented** — an observation or
 a sketch is not a change order. Write the section, get the go-ahead, build it, then collapse
 it to a ledger row and make sure anything durable landed in the app's `NOTES.md`.

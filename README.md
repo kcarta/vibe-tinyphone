@@ -103,7 +103,7 @@ Two things to know about old phones:
 ./gradlew :shell:testDebugUnitTest  # JVM unit tests, no device needed
 ```
 
-Gradle 8.13 (wrapper checked in) / AGP 8.13.2 / Kotlin 2.0.21, `minSdk = 26`, `targetSdk = compileSdk = 35`. `local.properties` (git-ignored) must point at your Android SDK: `sdk.dir=/path/to/Android/sdk`. Android Studio generates it on first open.
+Gradle 9.4.1 (wrapper checked in) / AGP 9.2.1 / Kotlin 2.2.10, `minSdk = 26`, `targetSdk = compileSdk = 35`. `local.properties` (git-ignored) must point at your Android SDK: `sdk.dir=/path/to/Android/sdk`. Android Studio generates it on first open.
 
 ### The JVM
 
